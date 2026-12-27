@@ -231,6 +231,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "自動還原工作管理員替換",
+      "description": "每隔 5 至 86400 秒檢查一次，僅在 Debugger 值不存在時還原替換。需要 Argus 特權服務。",
+      "interval": "檢查週期（秒）",
+      "save": "儲存週期",
+      "saved": "已儲存自動還原設定。"
+    },
     "title": "取代系統工作管理員",
     "desc": "使 Ctrl+Shift+Esc 等入口開啟 Argus。",
     "confirm": {

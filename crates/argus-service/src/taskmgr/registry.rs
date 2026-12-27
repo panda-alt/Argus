@@ -11,7 +11,8 @@ use windows::Win32::Security::{
     SecurityIdentification, TOKEN_DUPLICATE, TOKEN_QUERY,
 };
 use windows::Win32::Storage::FileSystem::{
-    MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW,
+    CommitTransaction, CreateTransaction, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+    MoveFileExW,
 };
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
@@ -131,14 +132,6 @@ fn err(code: WIN32_ERROR, call: Call) -> RegResult<()> {
     }
 }
 
-pub fn open(path: &str, write: bool) -> RegResult<Option<Key>> {
-    open_in(
-        HKEY_LOCAL_MACHINE,
-        path,
-        if write { WRITE_ACCESS } else { READ_ACCESS },
-    )
-}
-
 fn open_in(root: HKEY, path: &str, access: REG_SAM_FLAGS) -> RegResult<Option<Key>> {
     let mut key = HKEY::default();
     let code = unsafe {
@@ -200,9 +193,17 @@ pub fn read_value(key: &Key, name: &str) -> RegResult<Option<Value>> {
 }
 
 pub fn observe(path: &str) -> RegResult<Observation> {
-    let Some(key) = open(path, false)? else {
+    observe_in(HKEY_LOCAL_MACHINE, path)
+}
+
+fn observe_in(root: HKEY, path: &str) -> RegResult<Observation> {
+    let Some(key) = open_in(root, path, READ_ACCESS)? else {
         return Ok(Observation::default());
     };
+    observe_key(&key)
+}
+
+fn observe_key(key: &Key) -> RegResult<Observation> {
     let mut name = [0u16; 256];
     let mut len = name.len() as u32;
     let code = unsafe {
@@ -221,9 +222,75 @@ pub fn observe(path: &str) -> RegResult<Observation> {
         err(code, Call::Enumerate)?;
     }
     Ok(Observation {
-        debugger: read_value(&key, "Debugger")?,
-        filtered: read_value(&key, "UseFilter")?.is_some() || code != ERROR_NO_MORE_ITEMS,
+        debugger: read_value(key, "Debugger")?,
+        filtered: read_value(key, "UseFilter")?.is_some() || code != ERROR_NO_MORE_ITEMS,
     })
+}
+
+/// Reserve the write in a transaction, then inspect the committed entry before
+/// committing. A read alone does not prevent a concurrent registry write.
+pub(super) fn restore_if_missing(replacement: &Value) -> Result<bool> {
+    restore_missing_in(HKEY_LOCAL_MACHINE, KEY, replacement)
+}
+
+fn restore_missing_in(root: HKEY, path: &str, replacement: &Value) -> Result<bool> {
+    let transaction = stage_debugger(root, path, replacement)?;
+    if observe_in(root, path)? != Observation::default() {
+        return Ok(false);
+    }
+    unsafe { CommitTransaction(transaction.0) }.map_err(TaskmgrError::win)?;
+    Ok(true)
+}
+
+fn stage_debugger(root: HKEY, path: &str, replacement: &Value) -> Result<util::Handle> {
+    let transaction = util::Handle(
+        unsafe {
+            CreateTransaction(
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                0,
+                0,
+                0,
+                5_000,
+                PCWSTR::null(),
+            )
+        }
+        .map_err(TaskmgrError::win)?,
+    );
+    let access = REG_SAM_FLAGS(READ_ACCESS.0 | KEY_SET_VALUE.0);
+    let mut raw = HKEY::default();
+    err(
+        unsafe {
+            RegCreateKeyTransactedW(
+                root,
+                PCWSTR(util::wide(path).as_ptr()),
+                None,
+                None,
+                REG_OPTION_NON_VOLATILE,
+                access,
+                None,
+                &mut raw,
+                None,
+                transaction.0,
+                None,
+            )
+        },
+        Call::Create(access.0),
+    )?;
+    let key = Key(raw);
+    err(
+        unsafe {
+            RegSetValueExW(
+                key.0,
+                PCWSTR(util::wide("Debugger").as_ptr()),
+                None,
+                REG_VALUE_TYPE(replacement.kind),
+                Some(&replacement.bytes),
+            )
+        },
+        Call::SetValue,
+    )?;
+    Ok(transaction)
 }
 
 /// What an entry holds, to tell the user what keeps Argus from enabling.
@@ -625,6 +692,44 @@ mod tests {
                 let _ = RegDeleteKeyW(HKEY_CURRENT_USER, PCWSTR(path.as_ptr()));
             }
         }
+    }
+
+    #[test]
+    fn automatic_recovery_only_commits_for_a_missing_debugger() {
+        let scratch = Scratch::new();
+        let root = HKEY_CURRENT_USER;
+        let path = &scratch.0;
+        let ours = Value::string("Argus");
+        for value in [Value::string("Other launcher"), Value::string("")] {
+            write_in(root, path, Some(&value)).unwrap();
+            assert!(!restore_missing_in(root, path, &ours).unwrap());
+            assert_eq!(observe_in(root, path).unwrap().debugger, Some(value));
+        }
+        write_in(root, path, None).unwrap();
+        let subkey = format!(r"{}\Filter", path);
+        create_in(root, &subkey).unwrap();
+        assert!(!restore_missing_in(root, path, &ours).unwrap());
+        assert_eq!(observe_in(root, path).unwrap().debugger, None);
+        assert!(restore_missing_in(root, &format!(r"{}\Missing", path), &ours).unwrap());
+        assert_eq!(
+            observe_in(root, &format!(r"{}\Missing", path))
+                .unwrap()
+                .debugger,
+            Some(ours)
+        );
+    }
+
+    #[test]
+    fn automatic_recovery_keeps_a_value_written_after_its_check() {
+        let scratch = Scratch::new();
+        let root = HKEY_CURRENT_USER;
+        let path = &scratch.0;
+        let transaction = stage_debugger(root, path, &Value::string("Argus")).unwrap();
+        assert_eq!(observe_in(root, path).unwrap(), Observation::default());
+        let foreign = Value::string("Another tool");
+        write_in(root, path, Some(&foreign)).unwrap();
+        assert!(unsafe { CommitTransaction(transaction.0) }.is_err());
+        assert_eq!(observe_in(root, path).unwrap().debugger, Some(foreign));
     }
 
     #[test]

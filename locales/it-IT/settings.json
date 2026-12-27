@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Ripristina automaticamente la sostituzione di Gestione attività",
+      "description": "Controlla ogni 5–86400 secondi e ripristina la sostituzione se manca il valore Debugger. Richiede il servizio con privilegi di Argus.",
+      "interval": "Intervallo in secondi",
+      "save": "Salva intervallo",
+      "saved": "Impostazioni salvate."
+    },
     "title": "Sostituisci Gestione attività",
     "desc": "Fa in modo che Ctrl+Shift+Esc e le altre scorciatoie di Gestione attività aprano Argus.",
     "confirm": {

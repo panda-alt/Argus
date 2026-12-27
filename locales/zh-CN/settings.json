@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "自动恢复任务管理器替换",
+      "description": "每隔 5 至 86400 秒检测一次，仅在 Debugger 值不存在时恢复替换。需要 Argus 特权服务。",
+      "interval": "检测周期（秒）",
+      "save": "保存周期",
+      "saved": "已保存自动恢复设置。"
+    },
     "title": "替换系统任务管理器",
     "desc": "使 Ctrl+Shift+Esc 等入口打开 Argus。",
     "confirm": {

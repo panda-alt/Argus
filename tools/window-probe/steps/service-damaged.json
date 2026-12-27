@@ -17,7 +17,7 @@
       "label": "uninstall-other", "expect": { "dialog.kind": "confirm", "dialog.title": "卸载特权服务？" },
       "capture": "uninstall-other" },
     { "control": { "keys": ["escape"] }, "inspect": "layout", "label": "uninstall-other-closed", "expect": { "dialog": null } },
-    { "control": { "data": { "taskmgr": { "state": "enabled", "canEnable": false, "canRestore": true,
+    { "control": { "data": { "taskmgr": { "state": "enabled", "canEnable": false, "canRestore": true, "autoRestoreSeconds": 60,
           "recoveryPath": "C:\\Program Files\\Argus Privileged\\argus-taskmgr-recover.exe",
           "detail": { "kind": "enabled" } } } } },
     { "control": { "dialog": "privilege", "args": { "action": "uninstall" } }, "inspect": "layout",

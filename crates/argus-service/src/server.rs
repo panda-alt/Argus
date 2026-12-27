@@ -92,9 +92,22 @@ unsafe extern "system" fn main(_: u32, _: *mut PWSTR) {
         argus_core::privilege::enable_debug_privilege();
         // ETW sessions survive crashes; this build owns only this service name.
         argus_core::net_process::stop_session(crate::network::SESSION);
-        let serve_result = crate::pipe_server::serve(crate::PIPE_NAME, owner, stop, || {
+        let watcher = crate::taskmgr::watch_taskmgr(dir.clone(), owner.clone(), stop.clone())
+            .inspect_err(|error| {
+                argus_core::diagnostics::warn(
+                    "task manager automatic restore worker could not start",
+                    format!("error={:?}", error.kind()),
+                );
+            });
+        let serve_result = crate::pipe_server::serve(crate::PIPE_NAME, owner, stop.clone(), || {
             report(handle, SERVICE_RUNNING, 0)
         });
+        if let Ok(watcher) = watcher {
+            unsafe {
+                let _ = SetEvent(stop.0);
+            }
+            let _ = watcher.join();
+        }
         // Ensure the kernel ETW session is stopped even if a detached IPC worker
         // still holds `Arc<Context>` when reporting SERVICE_STOPPED.
         argus_core::net_process::stop_session(crate::network::SESSION);

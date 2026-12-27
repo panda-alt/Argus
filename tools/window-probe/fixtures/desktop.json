@@ -11557,6 +11557,7 @@
     "state": "disabled",
     "canEnable": true,
     "canRestore": false,
+    "autoRestoreSeconds": null,
     "recoveryPath": "C:\\Program Files\\Argus Privileged\\argus-taskmgr-recover.exe",
     "detail": "当前使用 Windows 任务管理器。"
   },

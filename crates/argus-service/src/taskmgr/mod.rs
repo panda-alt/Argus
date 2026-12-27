@@ -1,5 +1,7 @@
 //! Task Manager replacement is opt-in. Status is read-only. All persistent
-//! writes live behind explicit maintenance actions, with a durable journal.
+//! writes require explicit maintenance or an opted-in restore policy backed
+//! by an active recovery journal.
+mod auto_restore;
 mod entrypoints;
 mod errors;
 mod follow;
@@ -18,6 +20,8 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 use windows::Win32::System::Com::CoCreateGuid;
 
+pub(crate) use auto_restore::watch as watch_taskmgr;
+pub use auto_restore::{AUTO_RESTORE_DEFAULT_SECONDS, valid_interval};
 pub(crate) use entrypoints::launcher_asset;
 pub use entrypoints::{launcher_main, manage, open_native, recover_main, restore, run_mode};
 use entrypoints::{log_fixed, log_line};

@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Görev Yöneticisi değişimini otomatik geri yükle",
+      "description": "5–86400 saniyede bir denetler ve Debugger değeri yoksa değişimi geri yükler. Argus ayrıcalıklı hizmeti gerekir.",
+      "interval": "Denetim aralığı (saniye)",
+      "save": "Aralığı kaydet",
+      "saved": "Ayarlar kaydedildi."
+    },
     "title": "Görev Yöneticisi'ni değiştir",
     "desc": "Ctrl+Shift+Esc ve diğer Görev Yöneticisi kısayollarının Argus'u açmasını sağlar.",
     "confirm": {

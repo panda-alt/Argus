@@ -42,6 +42,7 @@ impl fmt::Display for TaskmgrState {
 pub enum ManageTaskmgrAction {
     Enable,
     Restore,
+    SetAutoRestore { seconds: u32 },
 }
 
 impl ManageTaskmgrAction {
@@ -49,6 +50,7 @@ impl ManageTaskmgrAction {
         match self {
             Self::Enable => "enable",
             Self::Restore => "restore",
+            Self::SetAutoRestore { .. } => "set-auto-restore",
         }
     }
 

@@ -465,6 +465,7 @@ impl Desktop {
                     cards.push(self.sensors_card(window, cx));
                 }
                 cards.push(self.task_manager_card(cx));
+                cards.extend(self.task_manager_auto_restore_card(window, cx));
                 if self.portable() {
                     cards.push(self.portable_cleanup_card(cx));
                 }

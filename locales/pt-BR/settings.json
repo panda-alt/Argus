@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Restaurar automaticamente a substituição do Gerenciador de Tarefas",
+      "description": "Verifica a cada 5 a 86400 segundos e restaura a substituição se o valor Debugger estiver ausente. Requer o serviço privilegiado do Argus.",
+      "interval": "Intervalo em segundos",
+      "save": "Salvar intervalo",
+      "saved": "Configurações salvas."
+    },
     "title": "Substituir o Gerenciador de Tarefas",
     "desc": "Faz com que Ctrl+Shift+Esc e outros atalhos do Gerenciador de Tarefas abram o Argus.",
     "confirm": {

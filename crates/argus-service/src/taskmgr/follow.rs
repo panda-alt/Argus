@@ -11,6 +11,7 @@ use crate::util;
 
 /// The service installer already holds install.lock when calling this.
 pub(crate) fn restore_for_maintenance(dir: &Path) -> Result<()> {
+    super::auto_restore::disable(dir)?;
     let mut machine = registry::Machine::new(dir.into());
     match machine.load()? {
         Some(mut journal) => state::settle(&mut machine, &mut journal),

@@ -823,6 +823,7 @@ impl Desktop {
             .on_click(cx.listener(|this, _, window, cx| {
                 this.overlay.errors.remove("taskmgr");
                 this.held.forget(&Answer::Taskmgr);
+                this.overlay.inputs.remove("taskmgrAutoRestoreInterval");
                 this.request(
                     crate::app_command::AppCommand::TaskManagerStatus,
                     Some(Answer::Taskmgr),
@@ -930,6 +931,106 @@ impl Desktop {
             restorable
                 .map(|status| tr!("settings.taskManager.recovery", path = status.recovery_path)),
         )
+    }
+
+    pub(super) fn task_manager_auto_restore_card(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<SectionCard> {
+        use argus_service::taskmgr::{AUTO_RESTORE_DEFAULT_SECONDS, ManageTaskmgrAction};
+
+        let status = self.held.taskmgr.get()?;
+        let saved = status.auto_restore_seconds;
+        let eligible = matches!(status.state, TaskmgrState::Enabled | TaskmgrState::Revoked);
+        let busy = self.overlay.busy.contains("taskmgr");
+        let input = self.inline_input(
+            "taskmgrAutoRestoreInterval",
+            &saved.unwrap_or(AUTO_RESTORE_DEFAULT_SECONDS).to_string(),
+            Self::save_taskmgr_auto_restore_interval,
+            window,
+            cx,
+        );
+        let interval = Self::taskmgr_auto_restore_interval(&input.read(cx).value());
+        let title = "settings.taskManager.autoRestore.title";
+        let switch = self.toggle(
+            "taskmgr-auto-restore",
+            label(title),
+            saved.is_some(),
+            busy || (saved.is_none() && (!eligible || interval.is_none())),
+            move |this, on, window, cx| {
+                if let Some(seconds) = if on { interval } else { Some(0) } {
+                    this.task_manager_action(
+                        ManageTaskmgrAction::SetAutoRestore { seconds },
+                        window,
+                        cx,
+                    );
+                }
+            },
+            window,
+            cx,
+        );
+        let field = self.text_field(
+            &input,
+            crate::frontend::widgets::input(&input),
+            label("settings.taskManager.autoRestore.interval").into(),
+            true,
+            window,
+            cx,
+        );
+        let form = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(div().w(px(145.)).child(field))
+            .child(
+                self.btn(
+                    "taskmgr-auto-restore-save",
+                    label("settings.taskManager.autoRestore.save"),
+                    None,
+                    Tone::Plain,
+                )
+                .inert(busy || saved.is_none() || interval.is_none() || saved == interval)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.save_taskmgr_auto_restore_interval(window, cx);
+                })),
+            );
+        Some(self.setting_text(
+            "taskManagerAutoRestore",
+            "KeyboardIcon",
+            title,
+            "settings.taskManager.autoRestore.description",
+            vec![form.into_any_element(), switch],
+        ))
+    }
+
+    fn taskmgr_auto_restore_interval(value: &str) -> Option<u32> {
+        value
+            .trim()
+            .parse()
+            .ok()
+            .filter(|&seconds| argus_service::taskmgr::valid_interval(seconds))
+    }
+
+    fn save_taskmgr_auto_restore_interval(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = self
+            .held
+            .taskmgr
+            .get()
+            .and_then(|status| status.auto_restore_seconds);
+        let Some(input) = self.overlay.inputs.get("taskmgrAutoRestoreInterval") else {
+            return;
+        };
+        let Some(seconds) = Self::taskmgr_auto_restore_interval(&input.read(cx).value()) else {
+            return;
+        };
+        if saved.is_some() && saved != Some(seconds) {
+            self.task_manager_action(
+                argus_service::taskmgr::ManageTaskmgrAction::SetAutoRestore { seconds },
+                window,
+                cx,
+            );
+        }
     }
 
     /// Enables the replacement after asking; restoring asks nothing.

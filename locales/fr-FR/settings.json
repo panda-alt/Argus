@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Rétablir automatiquement le remplacement du Gestionnaire des tâches",
+      "description": "Vérifie toutes les 5 à 86400 secondes et rétablit le remplacement si la valeur Debugger est absente. Nécessite le service privilégié Argus.",
+      "interval": "Intervalle en secondes",
+      "save": "Enregistrer l’intervalle",
+      "saved": "Paramètres enregistrés."
+    },
     "title": "Remplacer le Gestionnaire des tâches",
     "desc": "Permet à Ctrl+Shift+Esc et aux autres raccourcis du Gestionnaire des tâches d’ouvrir Argus.",
     "confirm": {

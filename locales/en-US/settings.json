@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Automatically restore Task Manager replacement",
+      "description": "Checks every 5 to 86400 seconds and restores the replacement if the Debugger value is missing. Requires the Argus privileged service.",
+      "interval": "Check interval in seconds",
+      "save": "Save interval",
+      "saved": "Automatic restore settings saved."
+    },
     "title": "Replace Task Manager",
     "desc": "Makes Ctrl+Shift+Esc and other Task Manager shortcuts open Argus.",
     "confirm": {

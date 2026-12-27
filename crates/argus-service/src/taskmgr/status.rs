@@ -20,6 +20,7 @@ pub struct Status {
     pub state: TaskmgrState,
     pub can_enable: bool,
     pub can_restore: bool,
+    pub auto_restore_seconds: Option<u32>,
     pub recovery_path: String,
     #[serde(deserialize_with = "deserialize_taskmgr_detail")]
     pub detail: TaskmgrDetail,
@@ -327,6 +328,7 @@ pub fn status() -> Result<Status> {
         state: TaskmgrState::Disabled,
         can_enable: false,
         can_restore: false,
+        auto_restore_seconds: None,
         recovery_path: machine.dir.join(RECOVER).to_string_lossy().into_owned(),
         detail: TaskmgrDetail::Native,
         found: None,
@@ -369,6 +371,7 @@ pub fn status() -> Result<Status> {
             return Ok(status);
         }
     };
+    status.auto_restore_seconds = super::auto_restore::interval(&machine.dir);
     status.leftovers = machine.dir.join(probe::RECORD).exists();
     let installed = machine.dir.join("owner.sid").exists();
     let authorized = if installed {
@@ -529,6 +532,7 @@ pub(super) fn make_status(
         state,
         can_enable: false,
         can_restore: false,
+        auto_restore_seconds: None,
         recovery_path: r"C:\Program Files\Argus Privileged".into(),
         detail,
         found,

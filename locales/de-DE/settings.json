@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Task-Manager-Ersetzung automatisch wiederherstellen",
+      "description": "Prüft alle 5 bis 86400 Sekunden und stellt die Ersetzung bei fehlendem Debugger-Wert wieder her. Erfordert den privilegierten Argus-Dienst.",
+      "interval": "Prüfintervall in Sekunden",
+      "save": "Intervall speichern",
+      "saved": "Einstellungen gespeichert."
+    },
     "title": "Task-Manager ersetzen",
     "desc": "Strg+Umschalt+Esc und andere Task-Manager-Aufrufe öffnen dann Argus.",
     "confirm": {

@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "タスク マネージャーの置き換えを自動復元",
+      "description": "5～86400 秒ごとに確認し、Debugger 値が存在しない場合に置き換えを復元します。Argus の特権サービスが必要です。",
+      "interval": "確認間隔（秒）",
+      "save": "間隔を保存",
+      "saved": "自動復元の設定を保存しました。"
+    },
     "title": "タスク マネージャーを置き換える",
     "desc": "Ctrl+Shift+Esc などのタスク マネージャーの起動操作で Argus を開きます。",
     "confirm": {

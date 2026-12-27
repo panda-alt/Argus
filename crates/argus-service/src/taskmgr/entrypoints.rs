@@ -42,6 +42,13 @@ pub fn restore() -> Result<()> {
     }
     let machine = machine()?;
     if let Err(error) = restore_trusted(&machine) {
+        // A registry-only restore must not race an opted-in service writer.
+        if !matches!(
+            machine.dir.join(super::auto_restore::FILE).try_exists(),
+            Ok(false)
+        ) {
+            return Err(error);
+        }
         // Enabling accepts only an empty Debugger value. If the directory or
         // journal was damaged later, deleting that exact Argus command is the
         // entire rollback; other values and subkeys remain untouched.
@@ -64,6 +71,7 @@ fn restore_trusted(machine: &registry::Machine) -> Result<()> {
         security::protect_directory(parent(&machine.dir)?, &machine.dir).map_err(map_code)?;
     let _dir = security::protect_directory(&machine.dir, &machine.dir).map_err(map_code)?;
     let _lock = lock(&machine.dir)?;
+    super::auto_restore::disable(&machine.dir)?;
     probe::cleanup(&mut probe::System::new(&machine.dir), Step::ProbeLeftover)
         .map_err(|failure| failure.error)?;
     restore_for_maintenance(&machine.dir)?;
@@ -383,6 +391,15 @@ pub fn manage(action: ManageTaskmgrAction) -> std::result::Result<Status, Box<Fa
                 ],
             )?;
         }
+        ManageTaskmgrAction::SetAutoRestore { seconds } => {
+            if seconds != 0 && !super::valid_interval(seconds) {
+                return Err(check(TaskmgrError::NotAllowed));
+            }
+            elevate(
+                &std::env::current_exe().map_err(|e| check(e.into()))?,
+                &[MANAGE.into(), "auto-restore".into(), seconds.to_string()],
+            )?;
+        }
         ManageTaskmgrAction::Enable => {
             let current = status().map_err(check)?;
             if !current.can_enable {
@@ -569,6 +586,16 @@ pub fn run_mode(assets: Option<Assets>) -> Option<i32> {
                 let assets = assets.ok_or_else(|| check(TaskmgrError::NoLauncher))?;
                 enable(owner, pid, created, assets)
             })()))
+        }
+        [mode, action, seconds] if mode == MANAGE && action == "auto-restore" => {
+            clear_error();
+            let result = seconds
+                .parse()
+                .map_err(|_| TaskmgrError::NotAllowed)
+                .and_then(super::auto_restore::configure);
+            Some(report(
+                result.map_err(|error| Box::new(Failure::new(Step::Check, error))),
+            ))
         }
         [mode, action, _owner] if mode == MANAGE && action == "restore" => {
             clear_error();

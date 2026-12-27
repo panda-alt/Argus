@@ -253,6 +253,13 @@
     }
   },
   "taskManager": {
+    "autoRestore": {
+      "title": "Restaurar automáticamente el reemplazo del Administrador de tareas",
+      "description": "Comprueba cada 5 a 86400 segundos y restaura el reemplazo si falta el valor Debugger. Requiere el servicio privilegiado de Argus.",
+      "interval": "Intervalo en segundos",
+      "save": "Guardar intervalo",
+      "saved": "Se guardó la configuración."
+    },
     "title": "Sustituir el Administrador de tareas",
     "desc": "Hace que Ctrl+Shift+Esc y otros accesos al Administrador de tareas abran Argus.",
     "confirm": {

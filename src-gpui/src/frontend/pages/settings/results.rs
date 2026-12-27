@@ -57,13 +57,15 @@ impl Desktop {
                 let action = self.overlay.taskmgr_action.take();
                 self.notify_toast(
                     ToastKind::Success,
-                    label(
-                        if action == Some(argus_service::taskmgr::ManageTaskmgrAction::Restore) {
+                    label(match action {
+                        Some(argus_service::taskmgr::ManageTaskmgrAction::Restore) => {
                             "settings.taskManager.restored"
-                        } else {
-                            "settings.taskManager.enabled"
-                        },
-                    ),
+                        }
+                        Some(argus_service::taskmgr::ManageTaskmgrAction::SetAutoRestore {
+                            ..
+                        }) => "settings.taskManager.autoRestore.saved",
+                        _ => "settings.taskManager.enabled",
+                    }),
                 );
             }
             "set_kernel_sensors" => {
